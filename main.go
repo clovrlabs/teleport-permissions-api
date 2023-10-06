@@ -1,0 +1,339 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"time"
+
+	b64 "encoding/base64"
+
+	"github.com/gofiber/fiber/v2"
+	"github.com/gofiber/fiber/v2/middleware/logger"
+	"github.com/gravitational/teleport/api/client"
+
+	"github.com/slack-go/slack"
+	"github.com/xlzd/gotp"
+	"go.mongodb.org/mongo-driver/bson"
+)
+
+func main() {
+	//Start GoFiber
+	app := fiber.New()
+	app.Use(logger.New())
+
+	//Start Slack Library
+	slackApi := slack.New(os.Getenv("SLACK_BOT_TOKEN"))
+
+	// Start MongoDB connection
+	// Get Client, Context, CancelFunc and err from connect method.
+	mongoClient, ctx, cancel, err := connect("mongodb://" + os.Getenv("DB_HOST") + ":" + os.Getenv("DB_PORT") + "/" + os.Getenv("DB_NAME"))
+	if err != nil {
+		panic(err)
+	}
+
+	database := os.Getenv("DB_NAME")
+
+	// Release resource when the main function is returned.
+	defer close(mongoClient, ctx, cancel)
+
+	// Ping mongoDB with Ping method
+	ping(mongoClient, ctx)
+
+	// Start Teleport Connection
+	teleportCtx := context.Background()
+
+	//	creds := client.LoadIdentityFile("auth.pem")
+
+	clt, err := client.New(teleportCtx, client.Config{
+		Addrs: []string{
+			// Teleport Cloud customers should use <tenantname>.teleport.sh
+			os.Getenv("TELEPORT_ENDPOINTS"),
+		},
+		Credentials: []client.Credentials{
+			client.LoadProfile("", ""),
+		},
+		InsecureAddressDiscovery: true,
+	})
+
+	if err != nil {
+		fmt.Println("%s\n ", err)
+
+	}
+
+	defer clt.Close()
+
+	//Start the TOTP user initialization
+	app.Post("/slack/init", func(c *fiber.Ctx) error {
+		var bsonDocument interface{}
+
+		req := new(SlackRequest)
+
+		if err := c.BodyParser(req); err != nil {
+			fmt.Println("%s\n ", err)
+			return err
+		}
+
+		//Public Answer
+		_, _, err := slackApi.PostMessage(
+			os.Getenv("SLACK_CHANNEL_ID"),
+			slack.MsgOptionText("MFA setup requested by "+req.User_name+"", false),
+		)
+
+		if err != nil {
+			fmt.Println("%s\n ", err)
+			return err
+		}
+
+		alreadyInit := checkUserInit(req.User_name, mongoClient, ctx, database, "init_users")
+
+		if !alreadyInit {
+			randomSecret := gotp.RandomSecret(16)
+			uri := generateTOTPWithSecret(randomSecret, req.User_name)
+
+			bsonDocument = bson.D{
+				{"username", req.User_name},
+				{"secret_string", encryptIt([]byte(randomSecret), os.Getenv("ENVKEY"))},
+			}
+
+			insertOneResult, err := insertOne(mongoClient, ctx, database, "init_users", bsonDocument)
+
+			// handle the error
+			if err != nil {
+				fmt.Println("%s\n ", err)
+				return err
+			}
+
+			fmt.Println(insertOneResult.InsertedID)
+
+			//Private answer
+			return c.SendString("2FA information \nUri: " + uri + ". \nTo get the QR code go to: " + c.BaseURL() + "/totp/qr/" + b64.StdEncoding.EncodeToString([]byte(uri)))
+		}
+
+		_, _, er := slackApi.PostMessage(
+			os.Getenv("SLACK_CHANNEL_ID"),
+			slack.MsgOptionText("Init request by "+req.User_name+" failed, this user was already initialized", false),
+		)
+
+		if er != nil {
+			fmt.Println("%s\n ", err)
+			return er
+		}
+
+		return c.SendString("Seems that your user is already initialized, please contact an Administrator if you haven't the 2FA credentials and need to reset them")
+
+	})
+
+	// Generate the QR code for a given URI
+	app.Get("/totp/qr/:uri", func(c *fiber.Ctx) error {
+		c.Set(fiber.HeaderContentType, fiber.MIMETextHTML)
+
+		uriDec, _ := b64.StdEncoding.DecodeString(c.Params("uri"))
+		qrcode := generateTOTPqrByUri(string(uriDec))
+
+		return c.SendString("<html><body><img src='data:image/jpeg;charset=utf-8;base64," + qrcode + "'/></body></html>")
+
+	})
+
+	//Check if a given TOTP code is valid for an user in a given moment
+	app.Post("/slack/check", func(c *fiber.Ctx) error {
+		req := new(SlackRequest)
+
+		if err := c.BodyParser(req); err != nil {
+			fmt.Println("%s\n ", err)
+			return err
+		}
+
+		//Public Answer
+		_, _, err := slackApi.PostMessage(
+			os.Getenv("SLACK_CHANNEL_ID"),
+			slack.MsgOptionText("MFA code test requested by "+req.User_name+"", false),
+		)
+
+		if err != nil {
+			fmt.Println("%s\n ", err)
+			return err
+		}
+		validUser := verifyUser(req.User_name, req.Text, os.Getenv("ENVKEY"), mongoClient, ctx, database, "init_users")
+
+		if validUser {
+			_, _, err := slackApi.PostMessage(
+				os.Getenv("SLACK_CHANNEL_ID"),
+				slack.MsgOptionText("TOTP check request by "+req.User_name+", tested succesfully", false),
+			)
+			if err != nil {
+				fmt.Println("%s\n ", err)
+				return err
+			}
+			return c.SendString("Your TOTP configuration seems to be valid!")
+
+		}
+
+		_, _, er := slackApi.PostMessage(
+			os.Getenv("SLACK_CHANNEL_ID"),
+			slack.MsgOptionText("TOTP check request by "+req.User_name+" failed, this user is not initialized or TOTP incorrect", false),
+		)
+
+		if er != nil {
+			fmt.Println("%s\n ", er)
+			return er
+		}
+
+		return c.SendString("Seems that your user is not initialized or the provided TOTP is incorrect, please run the /init command to do it or contact an Administrator if you cannot init it")
+
+	})
+
+	app.Post("/slack/promote", func(c *fiber.Ctx) error {
+		var bsonDocument interface{}
+
+		req := new(SlackRequest)
+
+		if err := c.BodyParser(req); err != nil {
+			fmt.Println("%s\n ", err)
+			return err
+		}
+
+		//Public Answer
+		_, _, err := slackApi.PostMessage(
+			os.Getenv("SLACK_CHANNEL_ID"),
+			slack.MsgOptionText("Promotion requested by "+req.User_name, false),
+		)
+
+		if err != nil {
+			fmt.Println("%s\n ", err)
+			return err
+		}
+
+		validUser := verifyUser(req.User_name, req.Text, os.Getenv("ENVKEY"), mongoClient, ctx, database, "init_users")
+
+		if validUser {
+			user, err := clt.GetUser(req.User_name, false)
+			if err != nil {
+				fmt.Println("%s\n ", err)
+				return err
+			}
+
+			currentTime := time.Now()
+			currentGroups := user.GetKubeGroups()
+			fmt.Println(currentGroups)
+			bsonDocument = bson.D{
+				{"username", req.User_name},
+				{"baseGroups", currentGroups},
+				{"expirationTime", currentTime.Add(time.Hour * 1)},
+			}
+
+			insertOneResult, err := insertOne(mongoClient, ctx, database, "promoted", bsonDocument)
+
+			// handle the error
+			if err != nil {
+				fmt.Println("%s\n ", err)
+				return err
+			}
+
+			fmt.Println(insertOneResult.InsertedID)
+			newGroups := append(currentGroups, "developers-edit")
+
+			user.SetKubeGroups(newGroups)
+			er := clt.UpdateUser(teleportCtx, user)
+
+			if er != nil {
+				fmt.Println("%s\n ", er)
+				return er
+			}
+			_, _, errr := slackApi.PostMessage(
+				os.Getenv("SLACK_CHANNEL_ID"),
+				slack.MsgOptionText("Promotion for "+req.User_name+" was succesful", false),
+			)
+
+			if errr != nil {
+				fmt.Println("%s\n ", errr)
+				return errr
+			}
+			return c.SendString("Your User has been promoted correctly!")
+
+		}
+
+		_, _, er := slackApi.PostMessage(
+			os.Getenv("SLACK_CHANNEL_ID"),
+			slack.MsgOptionText("Promotion for "+req.User_name+" was not succesful, reason: Incorrect TOTP or User not valid", false),
+		)
+
+		if er != nil {
+			fmt.Println("%s\n ", er)
+			return er
+		}
+
+		return c.SendString("Seems that your user is not initialized or the provided TOTP is incorrect, please run the /init command to do it or contact an Administrator if you cannot init it")
+
+	})
+
+	app.Post("/slack/demote", func(c *fiber.Ctx) error {
+		req := new(SlackRequest)
+
+		if err := c.BodyParser(req); err != nil {
+			fmt.Println("%s\n ", err)
+			return err
+		}
+
+		//Public Answer
+		_, _, err := slackApi.PostMessage(
+			os.Getenv("SLACK_CHANNEL_ID"),
+			slack.MsgOptionText("Demote requested by "+req.User_name, false),
+		)
+
+		if err != nil {
+			fmt.Println("%s\n ", err)
+			return err
+		}
+
+		validUser, err := findUserOperation(req.User_name, mongoClient, ctx, database, "promoted")
+
+		if err == nil {
+			user, err := clt.GetUser(req.User_name, false)
+			if err != nil {
+				fmt.Println("%s\n ", err)
+				return err
+			}
+			fmt.Println(user)
+
+			user.SetKubeGroups(validUser.BaseGroups)
+			er := clt.UpdateUser(teleportCtx, user)
+			if er != nil {
+				fmt.Println("%s\n ", er)
+				return er
+			}
+			_, _, errr := slackApi.PostMessage(
+				os.Getenv("SLACK_CHANNEL_ID"),
+				slack.MsgOptionText("Demotion for "+req.User_name+" was succesful", false),
+			)
+
+			if errr != nil {
+				fmt.Println("%s\n ", errr)
+				return errr
+			}
+
+			erd := deleteUserOperation(req.User_name, mongoClient, ctx, database, "promoted")
+			if erd != nil {
+				fmt.Println("%s\n ", erd)
+				return errr
+			}
+			return c.SendString("Your User has been demoted correctly!")
+
+		}
+
+		_, _, er := slackApi.PostMessage(
+			os.Getenv("SLACK_CHANNEL_ID"),
+			slack.MsgOptionText("Seems that there is no pending operation over "+req.User_name, false),
+		)
+
+		if er != nil {
+			fmt.Println("%s\n ", er)
+			return er
+		}
+
+		return c.SendString("Seems that there is no pending operation over your user")
+
+	})
+
+	app.Listen(":3000")
+}

@@ -59,7 +59,7 @@ func main() {
 	})
 
 	if err != nil {
-		fmt.Println("%s\n ", err)
+		fmt.Println(err)
 
 	}
 
@@ -72,7 +72,7 @@ func main() {
 		req := new(SlackRequest)
 
 		if err := c.BodyParser(req); err != nil {
-			fmt.Println("%s\n ", err)
+			fmt.Println(err)
 			return err
 		}
 
@@ -83,7 +83,7 @@ func main() {
 		)
 
 		if err != nil {
-			fmt.Println("%s\n ", err)
+			fmt.Println(err)
 			return err
 		}
 
@@ -94,15 +94,15 @@ func main() {
 			uri := generateTOTPWithSecret(randomSecret, req.User_name)
 
 			bsonDocument = bson.D{
-				{"username", req.User_name},
-				{"secret_string", encryptIt([]byte(randomSecret), os.Getenv("ENVKEY"))},
+				{Key: "username", Value: req.User_name},
+				{Key: "secret_string", Value: encryptIt([]byte(randomSecret), os.Getenv("ENVKEY"))},
 			}
 
 			insertOneResult, err := insertOne(mongoClient, ctx, database, "init_users", bsonDocument)
 
 			// handle the error
 			if err != nil {
-				fmt.Println("%s\n ", err)
+				fmt.Println(err)
 				return err
 			}
 
@@ -118,7 +118,7 @@ func main() {
 		)
 
 		if er != nil {
-			fmt.Println("%s\n ", err)
+			fmt.Println(err)
 			return er
 		}
 
@@ -142,7 +142,7 @@ func main() {
 		req := new(SlackRequest)
 
 		if err := c.BodyParser(req); err != nil {
-			fmt.Println("%s\n ", err)
+			fmt.Println(err)
 			return err
 		}
 
@@ -153,7 +153,7 @@ func main() {
 		)
 
 		if err != nil {
-			fmt.Println("%s\n ", err)
+			fmt.Println(err)
 			return err
 		}
 		validUser := verifyUser(req.User_name, req.Text, os.Getenv("ENVKEY"), mongoClient, ctx, database, "init_users")
@@ -164,7 +164,7 @@ func main() {
 				slack.MsgOptionText("TOTP check request by "+req.User_name+", tested succesfully", false),
 			)
 			if err != nil {
-				fmt.Println("%s\n ", err)
+				fmt.Println(err)
 				return err
 			}
 			return c.SendString("Your TOTP configuration seems to be valid!")
@@ -177,7 +177,7 @@ func main() {
 		)
 
 		if er != nil {
-			fmt.Println("%s\n ", er)
+			fmt.Println(er)
 			return er
 		}
 
@@ -193,7 +193,7 @@ func main() {
 		req := new(SlackRequest)
 
 		if err := c.BodyParser(req); err != nil {
-			fmt.Println("%s\n ", err)
+			fmt.Println(err)
 			return err
 		}
 
@@ -204,7 +204,7 @@ func main() {
 		)
 
 		if err != nil {
-			fmt.Println("%s\n ", err)
+			fmt.Println(err)
 			return err
 		}
 
@@ -215,7 +215,7 @@ func main() {
 		if validUser {
 			user, err := clt.GetUser(req.User_name, false)
 			if err != nil {
-				fmt.Println("%s\n ", err)
+				fmt.Println(err)
 				return err
 			}
 
@@ -230,23 +230,23 @@ func main() {
 			currentTime := time.Now()
 
 			bsonDocument = bson.D{
-				{"$set", bson.D{
-					{"username", req.User_name},
-					{"baseGroups", baseGroups},
-					{"expirationTime", currentTime.Add(time.Hour * 1)},
-					{"userId", req.User_id},
+				{Key: "$set", Value: bson.D{
+					{Key: "username", Value: req.User_name},
+					{Key: "baseGroups", Value: baseGroups},
+					{Key: "expirationTime", Value: currentTime.Add(time.Hour * 1)},
+					{Key: "userId", Value: req.User_id},
 				}},
 			}
 
 			bsonDocumentFilter = bson.D{
-				{"username", req.User_name},
+				{Key: "username", Value: req.User_name},
 			}
 
 			_, er := upsertOne(mongoClient, ctx, database, "promoted", bsonDocument, bsonDocumentFilter)
 
 			// handle the error
 			if er != nil {
-				fmt.Println("%s\n ", er)
+				fmt.Println(er)
 				return er
 			}
 
@@ -256,7 +256,7 @@ func main() {
 				accessLevel, err = strconv.Atoi(input[1])
 				if accessLevel > len(additionalGroups) {
 					if err != nil {
-						fmt.Println("%s\n ", err)
+						fmt.Println(err)
 						return err
 					}
 					accessLevel = len(additionalGroups)
@@ -276,7 +276,7 @@ func main() {
 			er = clt.UpdateUser(teleportCtx, user)
 
 			if er != nil {
-				fmt.Println("%s\n ", er)
+				fmt.Println(er)
 				return er
 			}
 			_, _, errr := slackApi.PostMessage(
@@ -285,7 +285,7 @@ func main() {
 			)
 
 			if errr != nil {
-				fmt.Println("%s\n ", errr)
+				fmt.Println(errr)
 				return errr
 			}
 			return c.SendString("Your User has been promoted correctly to " + additionalGroups[accessLevel] + " group")
@@ -298,7 +298,7 @@ func main() {
 		)
 
 		if er != nil {
-			fmt.Println("%s\n ", er)
+			fmt.Println(er)
 			return er
 		}
 
@@ -310,7 +310,7 @@ func main() {
 		req := new(SlackRequest)
 
 		if err := c.BodyParser(req); err != nil {
-			fmt.Println("%s\n ", err)
+			fmt.Println(err)
 			return err
 		}
 
@@ -321,7 +321,7 @@ func main() {
 		)
 
 		if err != nil {
-			fmt.Println("%s\n ", err)
+			fmt.Println(err)
 			return err
 		}
 
@@ -330,14 +330,14 @@ func main() {
 		if err == nil {
 			user, err := clt.GetUser(req.User_name, false)
 			if err != nil {
-				fmt.Println("%s\n ", err)
+				fmt.Println(err)
 				return err
 			}
 
 			user.SetKubeGroups(validUser.BaseGroups)
 			er := clt.UpdateUser(teleportCtx, user)
 			if er != nil {
-				fmt.Println("%s\n ", er)
+				fmt.Println(er)
 				return er
 			}
 			_, _, errr := slackApi.PostMessage(
@@ -346,14 +346,14 @@ func main() {
 			)
 
 			if errr != nil {
-				fmt.Println("%s\n ", errr)
+				fmt.Println(errr)
 				return errr
 			}
 
 			erd := deleteUserOperation(req.User_name, mongoClient, ctx, database, "promoted")
 			if erd != nil {
-				fmt.Println("%s\n ", erd)
-				return errr
+				fmt.Println(erd)
+				return erd
 			}
 			return c.SendString("Your User has been demoted correctly!")
 
@@ -365,7 +365,7 @@ func main() {
 		)
 
 		if er != nil {
-			fmt.Println("%s\n ", er)
+			fmt.Println(er)
 			return er
 		}
 

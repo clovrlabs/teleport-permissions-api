@@ -14,10 +14,10 @@ func checkUserInit(username string, client *mongo.Client, ctx context.Context, d
 	var filter, option interface{}
 
 	//Query to filter by matching field
-	filter = bson.D{{"username", username}}
+	filter = bson.D{{Key: "username", Value: username}}
 
 	//Remove id from results
-	option = bson.D{{"_id", 0}}
+	option = bson.D{{Key: "_id", Value: 0}}
 
 	//Query to check if the user already has a secret defined
 	cursor, err := query(client, ctx, database, col, filter, option)
@@ -47,10 +47,10 @@ func verifyUser(username string, code string, enckey string, client *mongo.Clien
 	var filter, option interface{}
 
 	//Query to filter by matching field
-	filter = bson.D{{"username", username}}
+	filter = bson.D{{Key: "username", Value: username}}
 
 	//Remove id from results
-	option = bson.D{{"_id", 0}}
+	option = bson.D{{Key: "_id", Value: 0}}
 
 	//Query to check if the user already has a secret defined
 	user, err := queryOneUser(client, ctx, database, col, filter, option)
@@ -67,10 +67,10 @@ func findUserOperation(username string, client *mongo.Client, ctx context.Contex
 	var filter, option interface{}
 
 	//Query to filter by matching field
-	filter = bson.D{{"username", username}}
+	filter = bson.D{{Key: "username", Value: username}}
 
 	//Remove id from results
-	option = bson.D{{"_id", 0}}
+	option = bson.D{{Key: "_id", Value: 0}}
 
 	//Query to check if the user already has a secret defined
 	userOperation, err := queryOneUserOperation(client, ctx, database, col, filter, option)
@@ -88,7 +88,7 @@ func deleteUserOperation(username string, client *mongo.Client, ctx context.Cont
 	var filter interface{}
 
 	//Query to filter by matching field
-	filter = bson.D{{"username", username}}
+	filter = bson.D{{Key: "username", Value: username}}
 
 	//Query to check if the user already has a secret defined
 	_, err = deleteOne(client, ctx, database, col, filter)
@@ -108,10 +108,10 @@ func findOperationByTime(time time.Time, client *mongo.Client, ctx context.Conte
 	var results []bson.D
 
 	//Query to filter by matching field
-	filter = bson.D{{"expirationTime", bson.D{{"$lt", time}}}}
+	filter = bson.D{{Key: "expirationTime", Value: bson.D{{Key: "$lt", Value: time}}}}
 
 	//Remove id from results
-	option = bson.D{{"_id", 0}}
+	option = bson.D{{Key: "_id", Value: 0}}
 
 	//Query to check if the user already has a secret defined
 	cursor, err := query(client, ctx, database, col, filter, option)

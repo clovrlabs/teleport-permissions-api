@@ -21,14 +21,14 @@ func botDemote(slackApi *slack.Client, mongoClient *mongo.Client, ctx context.Co
 		for _, operation := range operations {
 			user, err := clt.GetUser(operation.User, false)
 			if err != nil {
-				fmt.Println("%s\n ", err)
+				fmt.Println(err)
 				return err
 			}
 
 			user.SetKubeGroups(operation.BaseGroups)
 			er := clt.UpdateUser(teleportCtx, user)
 			if er != nil {
-				fmt.Println("%s\n ", er)
+				fmt.Println(er)
 				return er
 			}
 			_, _, errr := slackApi.PostMessage(
@@ -36,14 +36,14 @@ func botDemote(slackApi *slack.Client, mongoClient *mongo.Client, ctx context.Co
 				slack.MsgOptionText("Auto demotion for "+operation.User+" was succesful", false),
 			)
 			if errr != nil {
-				fmt.Println("%s\n ", errr)
+				fmt.Println(errr)
 				return errr
 			}
 
 			erd := deleteUserOperation(operation.User, mongoClient, ctx, database, "promoted")
 			if erd != nil {
-				fmt.Println("%s\n ", erd)
-				return errr
+				fmt.Println(erd)
+				return erd
 			}
 		}
 	}
@@ -62,7 +62,7 @@ func botDemoteAlert(slackApi *slack.Client, mongoClient *mongo.Client, ctx conte
 				slack.MsgOptionText("Your privileges are about to expire! Less than 5 Minutes remaining! Consider to request another promotion or a demotion in case that you don't need the privileges anymore", false),
 			)
 			if errr != nil {
-				fmt.Println("%s\n ", errr)
+				fmt.Println(errr)
 				return errr
 			}
 		}

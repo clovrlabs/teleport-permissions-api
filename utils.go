@@ -36,9 +36,10 @@ type UserOperation struct {
 	User           string    `bson:"username"`
 	BaseGroups     []string  `bson:"baseGroups"`
 	ExpirationTime time.Time `bson:"expirationTime"`
+	SlackUserId    string    `bson:"userId"`
 }
 
-// Usage: debugPostRequest(string(c.Body())
+// Usage: debugPostRequest(string(c.Body()))
 // Useful to debug a Post request to see what are we receiving
 func debugPostRequest(body string) {
 	values, err := url.ParseQuery(body)

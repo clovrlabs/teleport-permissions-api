@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/bsonrw"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
@@ -72,10 +74,10 @@ func findUserOperation(username string, client *mongo.Client, ctx context.Contex
 
 	//Query to check if the user already has a secret defined
 	userOperation, err := queryOneUserOperation(client, ctx, database, col, filter, option)
-	fmt.Println(userOperation)
+
 	// handle the errors.
 	if err != nil {
-		fmt.Println("Something wrong with mongo query")
+		fmt.Println("Something wrong with mongo query or no previous operation found")
 		return userOperation, err
 	}
 	return userOperation, err
@@ -89,13 +91,59 @@ func deleteUserOperation(username string, client *mongo.Client, ctx context.Cont
 	filter = bson.D{{"username", username}}
 
 	//Query to check if the user already has a secret defined
-	deletedOperation, err := deleteOne(client, ctx, database, col, filter)
-	fmt.Println(deletedOperation)
+	_, err = deleteOne(client, ctx, database, col, filter)
+
 	// handle the errors.
 	if err != nil {
 		fmt.Println("Something wrong with mongo query")
 		return err
 	}
 	return err
+
+}
+
+func findOperationByTime(time time.Time, client *mongo.Client, ctx context.Context, database string, col string) (operations []UserOperation, err error) {
+	var filter, option interface{}
+	var operation UserOperation
+	var results []bson.D
+
+	//Query to filter by matching field
+	filter = bson.D{{"expirationTime", bson.D{{"$lt", time}}}}
+
+	//Remove id from results
+	option = bson.D{{"_id", 0}}
+
+	//Query to check if the user already has a secret defined
+	cursor, err := query(client, ctx, database, col, filter, option)
+
+	// to get bson object  from cursor,
+	// returns error if any.
+	if err := cursor.All(ctx, &results); err != nil {
+
+		fmt.Println("Something wrong with mongo query")
+		return operations, err
+	}
+	for _, doc := range results {
+
+		data, err := bson.Marshal(doc)
+		if err != nil {
+			panic(err)
+		}
+		decoder, err := bson.NewDecoder(bsonrw.NewBSONDocumentReader(data))
+		if err != nil {
+			panic(err)
+		}
+
+		decoder.Decode(&operation)
+		operations = append(operations, operation)
+
+	}
+
+	// handle the errors.
+	if err != nil {
+		fmt.Println("Something wrong with mongo query")
+		return operations, err
+	}
+	return operations, err
 
 }

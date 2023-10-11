@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	b64 "encoding/base64"
@@ -27,7 +29,7 @@ func main() {
 
 	// Start MongoDB connection
 	// Get Client, Context, CancelFunc and err from connect method.
-	mongoClient, ctx, cancel, err := connect("mongodb://" + os.Getenv("DB_HOST") + ":" + os.Getenv("DB_PORT") + "/" + os.Getenv("DB_NAME"))
+	mongoClient, ctx, cancel, err := connect("mongodb://" + os.Getenv("DB_USER") + ":" + os.Getenv("DB_PASSWORD") + "@" + os.Getenv("DB_HOST") + ":" + os.Getenv("DB_PORT") + "/" + os.Getenv("DB_NAME"))
 	if err != nil {
 		panic(err)
 	}
@@ -107,7 +109,7 @@ func main() {
 			fmt.Println(insertOneResult.InsertedID)
 
 			//Private answer
-			return c.SendString("2FA information \nUri: " + uri + ". \nTo get the QR code go to: " + c.BaseURL() + "/totp/qr/" + b64.StdEncoding.EncodeToString([]byte(uri)))
+			return c.SendString("2FA information \nUri: " + uri + " \nTo get the QR code go to: " + c.BaseURL() + "/totp/qr/" + b64.StdEncoding.EncodeToString([]byte(uri)))
 		}
 
 		_, _, er := slackApi.PostMessage(
@@ -184,7 +186,9 @@ func main() {
 	})
 
 	app.Post("/slack/promote", func(c *fiber.Ctx) error {
-		var bsonDocument interface{}
+		var bsonDocument, bsonDocumentFilter interface{}
+		var accessLevel int
+		var baseGroups []string
 
 		req := new(SlackRequest)
 
@@ -204,7 +208,9 @@ func main() {
 			return err
 		}
 
-		validUser := verifyUser(req.User_name, req.Text, os.Getenv("ENVKEY"), mongoClient, ctx, database, "init_users")
+		input := strings.Fields(req.Text)
+
+		validUser := verifyUser(req.User_name, input[0], os.Getenv("ENVKEY"), mongoClient, ctx, database, "init_users")
 
 		if validUser {
 			user, err := clt.GetUser(req.User_name, false)
@@ -213,28 +219,61 @@ func main() {
 				return err
 			}
 
-			currentTime := time.Now()
-			currentGroups := user.GetKubeGroups()
-			fmt.Println(currentGroups)
-			bsonDocument = bson.D{
-				{"username", req.User_name},
-				{"baseGroups", currentGroups},
-				{"expirationTime", currentTime.Add(time.Hour * 1)},
+			existingOp, err := findUserOperation(req.User_name, mongoClient, ctx, database, "promoted")
+
+			if err != nil {
+				baseGroups = user.GetKubeGroups()
+			} else {
+				baseGroups = existingOp.BaseGroups
 			}
 
-			insertOneResult, err := insertOne(mongoClient, ctx, database, "promoted", bsonDocument)
+			currentTime := time.Now()
+
+			bsonDocument = bson.D{
+				{"$set", bson.D{
+					{"username", req.User_name},
+					{"baseGroups", baseGroups},
+					{"expirationTime", currentTime.Add(time.Minute * 2)},
+					{"userId", req.User_id},
+				}},
+			}
+
+			bsonDocumentFilter = bson.D{
+				{"username", req.User_name},
+			}
+
+			_, er := upsertOne(mongoClient, ctx, database, "promoted", bsonDocument, bsonDocumentFilter)
 
 			// handle the error
-			if err != nil {
-				fmt.Println("%s\n ", err)
-				return err
+			if er != nil {
+				fmt.Println("%s\n ", er)
+				return er
 			}
 
-			fmt.Println(insertOneResult.InsertedID)
-			newGroups := append(currentGroups, "developers-edit")
+			additionalGroups := strings.Split(os.Getenv("GROUPS"), ",")
+
+			if len(input) > 1 {
+				accessLevel, err = strconv.Atoi(input[1])
+				if accessLevel > len(additionalGroups) {
+					if err != nil {
+						fmt.Println("%s\n ", err)
+						return err
+					}
+					accessLevel = len(additionalGroups)
+				}
+
+				if accessLevel < 0 {
+					accessLevel = 1
+				}
+			} else {
+				accessLevel = 1
+			}
+			accessLevel--
+
+			newGroups := append(baseGroups, additionalGroups[accessLevel])
 
 			user.SetKubeGroups(newGroups)
-			er := clt.UpdateUser(teleportCtx, user)
+			er = clt.UpdateUser(teleportCtx, user)
 
 			if er != nil {
 				fmt.Println("%s\n ", er)
@@ -242,14 +281,14 @@ func main() {
 			}
 			_, _, errr := slackApi.PostMessage(
 				os.Getenv("SLACK_CHANNEL_ID"),
-				slack.MsgOptionText("Promotion for "+req.User_name+" was succesful", false),
+				slack.MsgOptionText("Promotion for "+req.User_name+" was succesful, level granted: "+additionalGroups[accessLevel], false),
 			)
 
 			if errr != nil {
 				fmt.Println("%s\n ", errr)
 				return errr
 			}
-			return c.SendString("Your User has been promoted correctly!")
+			return c.SendString("Your User has been promoted correctly to " + additionalGroups[accessLevel] + " group")
 
 		}
 
@@ -294,7 +333,6 @@ func main() {
 				fmt.Println("%s\n ", err)
 				return err
 			}
-			fmt.Println(user)
 
 			user.SetKubeGroups(validUser.BaseGroups)
 			er := clt.UpdateUser(teleportCtx, user)
@@ -334,6 +372,6 @@ func main() {
 		return c.SendString("Seems that there is no pending operation over your user")
 
 	})
-
+	runCronJobs(slackApi, mongoClient, ctx, database, teleportCtx, clt)
 	app.Listen(":3000")
 }

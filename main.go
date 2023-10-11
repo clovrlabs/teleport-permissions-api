@@ -233,7 +233,7 @@ func main() {
 				{"$set", bson.D{
 					{"username", req.User_name},
 					{"baseGroups", baseGroups},
-					{"expirationTime", currentTime.Add(time.Minute * 2)},
+					{"expirationTime", currentTime.Add(time.Hour * 1)},
 					{"userId", req.User_id},
 				}},
 			}

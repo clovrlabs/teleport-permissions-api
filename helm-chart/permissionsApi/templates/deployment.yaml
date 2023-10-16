@@ -60,8 +60,35 @@ spec:
               value: {{ .Values.envValues.dbName }}
             - name: TELEPORT_ENDPOINTS
               value: {{ .Values.envValues.teleportEndpoints }}
+            - name: TELEPORT_USER
+              value: {{ .Values.envValues.teleportUser }}
             - name: GROUPS
               value: {{ .Values.envValues.teleportGroups }}
+            - name: SLACK_BOT_TOKEN:
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.envValues.slackBotToken }}
+                  key: token
+            - name: DB_PASSWORD:
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.envValues.dbPassword }}
+                  key: password
+            - name: ENC_KEY:
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.envValues.encKey }}
+                  key: key
+            - name: TELEPORT_PASSWORD:
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.envValues.teleportPassword }}
+                  key: password
+            - name: TELEPORT_TOTP:
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.envValues.teleportTotp }}
+                  key: secret
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

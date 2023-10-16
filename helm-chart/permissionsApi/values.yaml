@@ -27,8 +27,11 @@ envValues:
   dbName: "permissions_manager"
   teleportEndpoints: ""
   teleportGroups: ""
+  teleportUser: ""
 
 secrets:
   slackBotToken: ""
   dbPassword: ""
   encKey: ""
+  teleportPassword: ""
+  teleportTotp: ""

@@ -65,6 +65,26 @@ func main() {
 
 	defer clt.Close()
 
+	//health method
+	app.Get("/health", func(c *fiber.Ctx) error {
+		//Check Teleport connection
+		if _, err := clt.Ping(ctx); err != nil {
+			fmt.Println(err)
+			return fiber.ErrServiceUnavailable
+
+		}
+
+		//Check Mongo connection
+		if err := ping(mongoClient, ctx); err != nil {
+			fmt.Println(err)
+			return fiber.ErrServiceUnavailable
+
+		}
+
+		return c.SendString("{\"health\": \"ok\"}")
+
+	})
+
 	//Start the TOTP user initialization
 	app.Post("/slack/init", func(c *fiber.Ctx) error {
 		var bsonDocument interface{}

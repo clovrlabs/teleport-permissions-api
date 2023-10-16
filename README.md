@@ -26,6 +26,10 @@ DB_NAME="permissions_manager" -> MongoDB Database name
 ENC_KEY="<32 bytes string>" -> Key to encrypt the MFA secrets in your DB
 TELEPORT_ENDPOINTS="XXXX:YYY" -> Teleport endpoint, format as IP:PORT
 GROUPS="group1,group2" -> Groups to scale separated by comma. From lower permissions to higher
+TELEPORT_USER="" Teleport Username to reach the api
+TELEPORT_PASSWORD="" Teleport User password to reach the API
+TELEPORT_TOTP="" -> TOTP Secret for the Teleport user used to connect to the API
+
 ```
 
 

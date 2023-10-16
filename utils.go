@@ -3,8 +3,12 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/url"
+	"regexp"
 	"time"
+
+	expect "github.com/google/goexpect"
 )
 
 type SlackRequest struct {
@@ -37,6 +41,27 @@ type UserOperation struct {
 	BaseGroups     []string  `bson:"baseGroups"`
 	ExpirationTime time.Time `bson:"expirationTime"`
 	SlackUserId    string    `bson:"userId"`
+}
+
+var (
+	userRE = regexp.MustCompile("topt:")
+	passRE = regexp.MustCompile("password:")
+)
+
+func tshLogin(endpoints string, user string, password string, totp_secret string) {
+	timeout := 1 * time.Second
+	fmt.Println("test")
+
+	e, _, err := expect.Spawn(fmt.Sprintf("tsh login --proxy=%s --user=%s", endpoints, user), -1)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer e.Close()
+	e.Expect(passRE, timeout)
+	e.Send(password + "\n")
+	e.Expect(userRE, timeout)
+	e.Send(genOTPValue(totp_secret) + "\n")
+
 }
 
 // Usage: debugPostRequest(string(c.Body()))

@@ -37,3 +37,11 @@ func testOTPVerify(randomSecret string, givenTOTP string) bool {
 	return ok
 
 }
+
+// Get TOTP code
+func genOTPValue(randomSecret string) string {
+	totp := gotp.NewDefaultTOTP(randomSecret)
+
+	return totp.Now()
+
+}

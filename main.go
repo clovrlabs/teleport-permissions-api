@@ -43,6 +43,10 @@ func main() {
 	ping(mongoClient, ctx)
 
 	// Start Teleport Connection
+	// Check if credentials are set in the envvar, else will use default profile that should be already available
+	if os.Getenv("TELEPORT_USER") != "" {
+		tshLogin(os.Getenv("TELEPORT_ENDPOINTS"), os.Getenv("TELEPORT_USER"), os.Getenv("TELEPORT_PASSWORD"), os.Getenv("TELEPORT_TOTP"))
+	}
 	teleportCtx := context.Background()
 
 	//	creds := client.LoadIdentityFile("auth.pem")

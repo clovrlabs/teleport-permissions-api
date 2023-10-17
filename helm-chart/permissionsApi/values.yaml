@@ -13,6 +13,7 @@ image:
 imagePullSecrets: []
 
 service:
+  name: permissionsApi
   type: ClusterIP
   port: 3000
 

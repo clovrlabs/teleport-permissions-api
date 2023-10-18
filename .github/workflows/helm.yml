@@ -29,15 +29,9 @@ jobs:
       - name: Install Helm
         uses: azure/setup-helm@v3
 
-      - name: Run chart-releaser
-        uses: helm/chart-releaser-action@v1.5.0
-        with:
-          charts_dir: helm-chart
-        env:
-          CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
-
       - name: Push to registry
         run: |
           export HELM_EXPERIMENTAL_OCI=1
+          helm package helm-chart/permissions-api 
           helm registry login ghcr.io/clovrlabs -u  ${{ github.repository_owner }} -p ${{ secrets.GITHUB_TOKEN }}
-          helm push .cr-release-packages/permissions-api-*.tgz oci://ghcr.io/clovrlabs/permissions-api
+          helm push permissions-api-*.tgz oci://ghcr.io/clovrlabs/permissions-api

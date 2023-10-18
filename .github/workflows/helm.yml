@@ -38,4 +38,6 @@ jobs:
 
       - name: Push to registry
         run: |
+          export HELM_EXPERIMENTAL_OCI=1
+          helm registry login -u  ${{ secrets.GITHUB_ACTOR }} -p ${{ secrets.GITHUB_TOKEN }}
           helm push .cr-release-packages/permissions-api-*.tgz oci://ghcr.io/clovrlabs

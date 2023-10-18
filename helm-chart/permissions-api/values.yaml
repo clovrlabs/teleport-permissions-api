@@ -21,18 +21,18 @@ ingressRoute:
   enabled: true
 
 envValues:
-  slackChannelId: ""
-  dbHost: "" 
+  slackChannelId: "a"
+  dbHost: "a" 
   dbPort: 27017
-  dbUser: ""
+  dbUser: "a"
   dbName: "permissions_manager"
-  teleportEndpoints: ""
-  teleportGroups: ""
-  teleportUser: ""
+  teleportEndpoints: "a"
+  teleportGroups: "a"
+  teleportUser: "a"
 
 secrets:
-  slackBotToken: ""
-  dbPassword: ""
-  encKey: ""
-  teleportPassword: ""
-  teleportTotp: ""
+  slackBotToken: "a"
+  dbPassword: "a"
+  encKey: "a"
+  teleportPassword: "a"
+  teleportTotp: "a"

@@ -34,4 +34,4 @@ jobs:
           export HELM_EXPERIMENTAL_OCI=1
           helm package helm-chart/permissionsApi 
           helm registry login ghcr.io/clovrlabs -u  ${{ github.actor }} -p ${{ secrets.GITHUB_TOKEN }}
-          helm push permissions-api/permissionsApi-*.tgz oci://ghcr.io/clovrlabs
+          helm push permissionsApi-*.tgz oci://ghcr.io/clovrlabs/permissions-api

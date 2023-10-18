@@ -33,5 +33,5 @@ jobs:
         run: |
           export HELM_EXPERIMENTAL_OCI=1
           helm package helm-chart/permissions-api 
-          echo -n ${{ secrets.REGISTRY_TOKEN }} | helm registry login ghcr.io -u ${{ secrets.REGISTRY_USER }} --password-stdin
+          echo -n ${{ secrets.REGISTRY_TOKEN }} | helm registry login ghcr.io/clovrlabs -u ${{ secrets.REGISTRY_USER }} --password-stdin
           helm push permissions-api-chart-*.tgz oci://ghcr.io/clovrlabs

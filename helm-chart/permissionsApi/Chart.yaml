@@ -1,5 +1,5 @@
 apiVersion: v2
-name: permissionsApi
+name: permissions-api
 description: Helm Chart to deploy the PermissionsApi to integrate Slack with Teleport
 
 # A chart can be either an 'application' or a 'library' chart.

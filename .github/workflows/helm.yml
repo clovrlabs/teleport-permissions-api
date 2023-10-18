@@ -35,3 +35,7 @@ jobs:
           charts_dir: helm-chart
         env:
           CR_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: Push to registry
+        run: |
+          helm push .cr-release-packages/permissions-api-*.tgz oci://ghcr.io/clovrlabs

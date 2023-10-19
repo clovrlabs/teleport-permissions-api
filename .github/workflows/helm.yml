@@ -2,8 +2,7 @@ name: Release Charts
 
 on:
   push:
-    branches:
-      - main
+    tags: "helm-v*"
 
 env:
   GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
@@ -21,17 +20,29 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Configure Git
-        run: |
-          git config user.name "$GITHUB_ACTOR"
-          git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
+    - name: Chart | Push
+      uses: appany/helm-oci-chart-releaser@v0.4.1
+      with:
+        name: permissions-api-chart
+        repository: clovrlabs
+        tag: 1.0.0
+        path: helm-chart/permissions-api # Default charts/{name}
+        registry: ghcr.io
+        registry_username: ${{ github.actor }}
+        registry_password: ${{ secrets.GITHUB_TOKEN }}
+        update_dependencies: 'true' # Defaults to false
 
-      - name: Install Helm
-        uses: azure/setup-helm@v3
+ #     - name: Configure Git
+ #       run: |
+ #         git config user.name "$GITHUB_ACTOR"
+ #         git config user.email "$GITHUB_ACTOR@users.noreply.github.com"
 
-      - name: Push to registry
-        run: |
-          export HELM_EXPERIMENTAL_OCI=1
-          helm package helm-chart/permissions-api 
-          echo -n ${{ secrets.REGISTRY_TOKEN }} | helm registry login ghcr.io/clovrlabs -u ${{ secrets.REGISTRY_USER }} --password-stdin
-          helm push permissions-api-chart-*.tgz oci://ghcr.io/clovrlabs
+ #     - name: Install Helm
+ #       uses: azure/setup-helm@v3
+
+ #     - name: Push to registry
+ #       run: |
+ #         export HELM_EXPERIMENTAL_OCI=1
+ #         helm package helm-chart/permissions-api 
+ #         echo -n ${{ secrets.REGISTRY_TOKEN }} | helm registry login ghcr.io/clovrlabs -u ${{ secrets.REGISTRY_USER }} --password-stdin
+ #         helm push permissions-api-chart-*.tgz oci://ghcr.io/clovrlabs

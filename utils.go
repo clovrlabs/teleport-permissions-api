@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/url"
 	"regexp"
 	"time"
@@ -44,23 +43,24 @@ type UserOperation struct {
 }
 
 var (
-	userRE = regexp.MustCompile("topt:")
-	passRE = regexp.MustCompile("password:")
+	passRE   = regexp.MustCompile(".*")
+	totpRE   = regexp.MustCompile(".*")
+	promptRE = regexp.MustCompile(".*")
 )
 
 func tshLogin(endpoints string, user string, password string, totp_secret string) {
-	timeout := 1 * time.Second
-	fmt.Println("test")
+	timeout := 2 * time.Second
 
 	e, _, err := expect.Spawn(fmt.Sprintf("tsh login --proxy=%s --user=%s", endpoints, user), -1)
 	if err != nil {
-		log.Fatal(err)
+		fmt.Println(err)
 	}
 	defer e.Close()
 	e.Expect(passRE, timeout)
 	e.Send(password + "\n")
-	e.Expect(userRE, timeout)
+	e.Expect(totpRE, timeout)
 	e.Send(genOTPValue(totp_secret) + "\n")
+	time.Sleep(timeout * 2)
 
 }
 

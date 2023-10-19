@@ -64,27 +64,27 @@ spec:
             - name: SLACK_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: "{{ .Values.envValues.slackBotToken }}"
+                  name: "{{ .Values.secrets.slackBotToken }}"
                   key: token
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: "{{ .Values.envValues.dbPassword }}"
+                  name: "{{ .Values.secrets.dbPassword }}"
                   key: password
             - name: ENC_KEY
               valueFrom:
                 secretKeyRef:
-                  name: "{{ .Values.envValues.encKey }}"
+                  name: "{{ .Values.secrets.encKey }}"
                   key: key
             - name: TELEPORT_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: "{{ .Values.envValues.teleportPassword }}"
+                  name: "{{ .Values.secrets.teleportPassword }}"
                   key: password
             - name: TELEPORT_TOTP
               valueFrom:
                 secretKeyRef:
-                  name: "{{ .Values.envValues.teleportTotp }}"
+                  name: "{{ .Values.secrets.teleportTotp }}"
                   key: secret
       {{- with .Values.nodeSelector }}
       nodeSelector:

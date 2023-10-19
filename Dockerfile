@@ -9,10 +9,10 @@ RUN go test -v
 
 RUN CGO_ENABLED=0 go build -o /go/bin/app
 
-FROM gcr.io/distroless/static-debian11
+FROM public.ecr.aws/gravitational/teleport-distroless:14
 
 COPY --from=build /go/bin/app /
 
 EXPOSE 3000
 
-CMD ["/app"]
+ENTRYPOINT [ "/app" ]

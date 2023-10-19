@@ -29,6 +29,7 @@ func main() {
 
 	// Start MongoDB connection
 	// Get Client, Context, CancelFunc and err from connect method.
+	fmt.Println("Connecting to the Mongo Database")
 	mongoClient, ctx, cancel, err := connect("mongodb://" + os.Getenv("DB_USER") + ":" + os.Getenv("DB_PASSWORD") + "@" + os.Getenv("DB_HOST") + ":" + os.Getenv("DB_PORT") + "/" + os.Getenv("DB_NAME"))
 	if err != nil {
 		panic(err)
@@ -41,9 +42,11 @@ func main() {
 
 	// Ping mongoDB with Ping method
 	ping(mongoClient, ctx)
+	fmt.Println("Connected to Mongo!")
 
 	// Start Teleport Connection
 	// Check if credentials are set in the envvar, else will use default profile that should be already available
+	fmt.Println("Connecting to Teleport")
 	if os.Getenv("TELEPORT_USER") != "" {
 		tshLogin(os.Getenv("TELEPORT_ENDPOINTS"), os.Getenv("TELEPORT_USER"), os.Getenv("TELEPORT_PASSWORD"), os.Getenv("TELEPORT_TOTP"))
 	}
@@ -68,6 +71,7 @@ func main() {
 	}
 
 	defer clt.Close()
+	fmt.Println("Connected to Teleport!")
 
 	//health method
 	app.Get("/health", func(c *fiber.Ctx) error {
@@ -396,6 +400,8 @@ func main() {
 		return c.SendString("Seems that there is no pending operation over your user")
 
 	})
+	fmt.Println("Creating background jobs")
 	runCronJobs(slackApi, mongoClient, ctx, database, teleportCtx, clt)
+	fmt.Println("Starting Server on port 3000")
 	app.Listen(":3000")
 }

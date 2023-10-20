@@ -216,13 +216,13 @@ func main() {
 	app.Post("/slack/listroles", func(c *fiber.Ctx) error {
 		groups := strings.Split(os.Getenv("GROUPS"), ",")
 		var groupsString string
-		for index,element := range groups {
-			groupsString += fmt.Sprintln("Level ",index + 1," => ",element)
+		for index, element := range groups {
+			groupsString += fmt.Sprintln("Level ", index+1, " => ", element)
 		}
-		
+
 		return c.SendString("List of access levels available: \n" + groupsString)
 
-	}
+	})
 
 	app.Post("/slack/promote", func(c *fiber.Ctx) error {
 		var bsonDocument, bsonDocumentFilter interface{}

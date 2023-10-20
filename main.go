@@ -213,6 +213,17 @@ func main() {
 
 	})
 
+	app.Post("/slack/listroles", func(c *fiber.Ctx) error {
+		groups := strings.Split(os.Getenv("GROUPS"), ",")
+		var groupsString string
+		for index,element := range groups {
+			groupsString += fmt.Sprintln("Level ",index + 1," => ",element)
+		}
+		
+		return c.SendString("List of access levels available: \n" + groupsString)
+
+	}
+
 	app.Post("/slack/promote", func(c *fiber.Ctx) error {
 		var bsonDocument, bsonDocumentFilter interface{}
 		var accessLevel int
@@ -281,6 +292,7 @@ func main() {
 			additionalGroups := strings.Split(os.Getenv("GROUPS"), ",")
 
 			if len(input) > 1 {
+
 				accessLevel, err = strconv.Atoi(input[1])
 				if accessLevel > len(additionalGroups) {
 					if err != nil {
@@ -290,7 +302,7 @@ func main() {
 					accessLevel = len(additionalGroups)
 				}
 
-				if accessLevel < 0 {
+				if accessLevel <= 0 {
 					accessLevel = 1
 				}
 			} else {

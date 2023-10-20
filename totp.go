@@ -2,6 +2,7 @@ package main
 
 import (
 	"os"
+	"strings"
 	"time"
 
 	b64 "encoding/base64"
@@ -33,7 +34,7 @@ func generateTOTPqrByUri(uri string) string {
 func testOTPVerify(randomSecret string, givenTOTP string) bool {
 	totp := gotp.NewDefaultTOTP(randomSecret)
 
-	ok := totp.Verify(givenTOTP, time.Now().Unix())
+	ok := totp.Verify(strings.TrimSpace(givenTOTP), time.Now().Unix())
 	return ok
 
 }

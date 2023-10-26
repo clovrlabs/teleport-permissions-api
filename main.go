@@ -21,15 +21,19 @@ import (
 
 func main() {
 	//Start GoFiber
-	app := fiber.New()
-	app.Use(logger.New())
+	app := fiber.New(fiber.Config{
+		DisableStartupMessage: true,
+	})
+	app.Use(logger.New(logger.Config{
+		Format: "{\"level\":\"INFO\",\"source\":\"accesslog\",\"time\":\"${time}\",\"status\":\"${status}\",\"latency\":\"${latency}\",\"origin\":\"${ip}\",\"method\":\"${method}\",\"path\":\"${path}\"}",
+	}))
 
 	//Start Slack Library
 	slackApi := slack.New(os.Getenv("SLACK_BOT_TOKEN"))
 
 	// Start MongoDB connection
 	// Get Client, Context, CancelFunc and err from connect method.
-	fmt.Println("Connecting to the Mongo Database")
+	fmt.Println("{\"level\":\"INFO\",\"source\":\"infologs\", \"msg\":\"Connecting to the Mongo Database\"}")
 	mongoClient, ctx, cancel, err := connect("mongodb://" + os.Getenv("DB_USER") + ":" + os.Getenv("DB_PASSWORD") + "@" + os.Getenv("DB_HOST") + ":" + os.Getenv("DB_PORT") + "/" + os.Getenv("DB_NAME"))
 	if err != nil {
 		panic(err)
@@ -42,11 +46,11 @@ func main() {
 
 	// Ping mongoDB with Ping method
 	ping(mongoClient, ctx)
-	fmt.Println("Connected to Mongo!")
+	fmt.Println("{\"level\":\"INFO\",\"source\":\"infologs\",\"msg\":\"Connected to Mongo!\"}")
 
 	// Start Teleport Connection
 	// Check if credentials are set in the envvar, else will use default profile that should be already available
-	fmt.Println("Connecting to Teleport")
+	fmt.Println("{\"level\":\"INFO\",\"source\":\"infologs\",\"msg\":\"Connecting to Teleport\"}")
 	if os.Getenv("TELEPORT_USER") != "" {
 		tshLogin(os.Getenv("TELEPORT_ENDPOINTS"), os.Getenv("TELEPORT_USER"), os.Getenv("TELEPORT_PASSWORD"), os.Getenv("TELEPORT_TOTP"))
 	}
@@ -66,25 +70,25 @@ func main() {
 	})
 
 	if err != nil {
-		fmt.Println(err)
+		fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 
 	}
 
 	defer clt.Close()
-	fmt.Println("Connected to Teleport!")
+	fmt.Println("{\"level\":\"INFO\",\"source\":\"infologs\",\"msg\":\"Connected to Teleport!\"}")
 
 	//health method
 	app.Get("/health", func(c *fiber.Ctx) error {
 		//Check Teleport connection
 		if _, err := clt.Ping(ctx); err != nil {
-			fmt.Println(err)
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 			return fiber.ErrServiceUnavailable
 
 		}
 
 		//Check Mongo connection
 		if err := ping(mongoClient, ctx); err != nil {
-			fmt.Println(err)
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 			return fiber.ErrServiceUnavailable
 
 		}
@@ -100,7 +104,7 @@ func main() {
 		req := new(SlackRequest)
 
 		if err := c.BodyParser(req); err != nil {
-			fmt.Println(err)
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 			return err
 		}
 
@@ -111,7 +115,7 @@ func main() {
 		)
 
 		if err != nil {
-			fmt.Println(err)
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 			return err
 		}
 
@@ -130,7 +134,7 @@ func main() {
 
 			// handle the error
 			if err != nil {
-				fmt.Println(err)
+				fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 				return err
 			}
 
@@ -146,7 +150,7 @@ func main() {
 		)
 
 		if er != nil {
-			fmt.Println(err)
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + er.Error() + "\"}")
 			return er
 		}
 
@@ -170,7 +174,7 @@ func main() {
 		req := new(SlackRequest)
 
 		if err := c.BodyParser(req); err != nil {
-			fmt.Println(err)
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 			return err
 		}
 
@@ -181,7 +185,7 @@ func main() {
 		)
 
 		if err != nil {
-			fmt.Println(err)
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 			return err
 		}
 		validUser := verifyUser(req.User_name, req.Text, os.Getenv("ENVKEY"), mongoClient, ctx, database, "init_users")
@@ -192,7 +196,7 @@ func main() {
 				slack.MsgOptionText("TOTP check request by "+req.User_name+", tested succesfully", false),
 			)
 			if err != nil {
-				fmt.Println(err)
+				fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 				return err
 			}
 			return c.SendString("Your TOTP configuration seems to be valid!")
@@ -205,7 +209,7 @@ func main() {
 		)
 
 		if er != nil {
-			fmt.Println(er)
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + er.Error() + "\"}")
 			return er
 		}
 
@@ -232,7 +236,7 @@ func main() {
 		req := new(SlackRequest)
 
 		if err := c.BodyParser(req); err != nil {
-			fmt.Println(err)
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 			return err
 		}
 
@@ -243,7 +247,7 @@ func main() {
 		)
 
 		if err != nil {
-			fmt.Println(err)
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 			return err
 		}
 
@@ -254,7 +258,7 @@ func main() {
 		if validUser {
 			user, err := clt.GetUser(req.User_name, false)
 			if err != nil {
-				fmt.Println(err)
+				fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 				return err
 			}
 
@@ -285,7 +289,7 @@ func main() {
 
 			// handle the error
 			if er != nil {
-				fmt.Println(er)
+				fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + er.Error() + "\"}")
 				return er
 			}
 
@@ -294,12 +298,34 @@ func main() {
 			if len(input) > 1 {
 
 				accessLevel, err = strconv.Atoi(input[1])
-				if accessLevel > len(additionalGroups) {
-					if err != nil {
-						fmt.Println(err)
-						return err
+				if accessLevel == 0 { //Name introduced instead of level
+					for k, v := range additionalGroups {
+						if v == input[1] {
+							accessLevel = k + 1
+						}
 					}
-					accessLevel = len(additionalGroups)
+
+					if accessLevel == 0 {
+						_, _, errr := slackApi.PostMessage(
+							os.Getenv("SLACK_CHANNEL_ID"),
+							slack.MsgOptionText("Promotion for "+req.User_name+" was not executed, non existing level requested", false),
+						)
+
+						if errr != nil {
+							fmt.Println(errr)
+							return errr
+						}
+						return c.SendString("The introduced permissions group (" + input[1] + ") doesn't exist")
+					}
+
+				} else {
+					if accessLevel > len(additionalGroups) {
+						if err != nil {
+							fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
+							return err
+						}
+						accessLevel = len(additionalGroups)
+					}
 				}
 
 				if accessLevel <= 0 {
@@ -338,7 +364,7 @@ func main() {
 		)
 
 		if er != nil {
-			fmt.Println(er)
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + er.Error() + "\"}")
 			return er
 		}
 
@@ -350,7 +376,7 @@ func main() {
 		req := new(SlackRequest)
 
 		if err := c.BodyParser(req); err != nil {
-			fmt.Println(err)
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 			return err
 		}
 
@@ -361,7 +387,7 @@ func main() {
 		)
 
 		if err != nil {
-			fmt.Println(err)
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 			return err
 		}
 
@@ -370,7 +396,7 @@ func main() {
 		if err == nil {
 			user, err := clt.GetUser(req.User_name, false)
 			if err != nil {
-				fmt.Println(err)
+				fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 				return err
 			}
 
@@ -386,13 +412,13 @@ func main() {
 			)
 
 			if errr != nil {
-				fmt.Println(errr)
+				fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + errr.Error() + "\"}")
 				return errr
 			}
 
 			erd := deleteUserOperation(req.User_name, mongoClient, ctx, database, "promoted")
 			if erd != nil {
-				fmt.Println(erd)
+				fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + erd.Error() + "\"}")
 				return erd
 			}
 			return c.SendString("Your User has been demoted correctly!")
@@ -405,7 +431,7 @@ func main() {
 		)
 
 		if er != nil {
-			fmt.Println(er)
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + er.Error() + "\"}")
 			return er
 		}
 

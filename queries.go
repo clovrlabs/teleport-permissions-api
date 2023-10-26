@@ -23,6 +23,7 @@ func checkUserInit(username string, client *mongo.Client, ctx context.Context, d
 	cursor, err := query(client, ctx, database, col, filter, option)
 	// handle the errors.
 	if err != nil {
+		fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 		panic(err)
 	}
 
@@ -33,6 +34,7 @@ func checkUserInit(username string, client *mongo.Client, ctx context.Context, d
 	if err := cursor.All(ctx, &results); err != nil {
 
 		// handle the error
+		fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 		panic(err)
 	}
 
@@ -56,7 +58,7 @@ func verifyUser(username string, code string, enckey string, client *mongo.Clien
 	user, err := queryOneUser(client, ctx, database, col, filter, option)
 	// handle the errors.
 	if err != nil {
-		fmt.Println("Something wrong with mongo query")
+		fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"Something wrong with mongo query: " + err.Error() + "\"}")
 		return false
 	}
 	return testOTPVerify(string(decryptIt(user.Secret_string, enckey)), code)
@@ -77,7 +79,7 @@ func findUserOperation(username string, client *mongo.Client, ctx context.Contex
 
 	// handle the errors.
 	if err != nil {
-		fmt.Println("Something wrong with mongo query or no previous operation found")
+		fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"Something wrong with mongo query or no previous operation found: " + err.Error() + "\"}")
 		return userOperation, err
 	}
 	return userOperation, err
@@ -95,7 +97,7 @@ func deleteUserOperation(username string, client *mongo.Client, ctx context.Cont
 
 	// handle the errors.
 	if err != nil {
-		fmt.Println("Something wrong with mongo query")
+		fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"Something wrong with mongo query: " + err.Error() + "\"}")
 		return err
 	}
 	return err
@@ -120,7 +122,7 @@ func findOperationByTime(time time.Time, client *mongo.Client, ctx context.Conte
 	// returns error if any.
 	if err := cursor.All(ctx, &results); err != nil {
 
-		fmt.Println("Something wrong with mongo query")
+		fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"Something wrong with mongo query: " + err.Error() + "\"}")
 		return operations, err
 	}
 	for _, doc := range results {
@@ -141,7 +143,7 @@ func findOperationByTime(time time.Time, client *mongo.Client, ctx context.Conte
 
 	// handle the errors.
 	if err != nil {
-		fmt.Println("Something wrong with mongo query")
+		fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"Something wrong with mongo query: " + err.Error() + "\"}")
 		return operations, err
 	}
 	return operations, err

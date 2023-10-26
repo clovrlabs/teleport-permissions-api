@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
@@ -22,6 +23,7 @@ func close(client *mongo.Client, ctx context.Context, cancel context.CancelFunc)
 		// client.Disconnect method also has deadline.
 		// returns error if any,
 		if err := client.Disconnect(ctx); err != nil {
+			fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 			panic(err)
 		}
 	}()
@@ -53,6 +55,7 @@ func ping(client *mongo.Client, ctx context.Context) error {
 	// Ping method return error if any occurred, then
 	// the error can be handled.
 	if err := client.Ping(ctx, readpref.Primary()); err != nil {
+		fmt.Println("{\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 		return err
 	}
 	return nil

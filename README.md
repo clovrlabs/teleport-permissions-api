@@ -12,12 +12,13 @@ This bot is inteded to have:
 /demote -> To reduce your permissions to the base level
 ```
 
-## Mandatory configuration
-This application requires some parameters to work, passed as Env vars:
+## Configuration
+This application requires some parameters to work, most of them mandatory, passed as Env vars:
 
 ```
 SLACK_BOT_TOKEN="XXXXXXX" -> Slack App provided token for your workspace 
 SLACK_CHANNEL_ID="XXXXX" -> Slack private channel id where the users will post the commands to request permissions
+SLACK_APP_NAME="XXXX" -> Used to generate custom TOTP URI, not mandatory
 DB_HOST="127.0.0.1" -> MongoDB host
 DB_PORT="27017" -> MongoDB Port
 DB_USER="" -> MongoDB Username

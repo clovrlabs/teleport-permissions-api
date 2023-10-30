@@ -47,6 +47,8 @@ spec:
           env:
             - name: SLACK_CHANNEL_ID
               value: "{{ .Values.envValues.slackChannelId }}"
+            - name: SLACK_APP_NAME
+              value: "{{ .Values.envValues.slackAppName }}"
             - name: DB_HOST
               value: "{{ .Values.envValues.dbHost }}"
             - name: DB_PORT

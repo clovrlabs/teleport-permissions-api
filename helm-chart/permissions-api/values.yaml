@@ -22,6 +22,7 @@ ingressRoute:
 
 envValues:
   slackChannelId: ""
+  slackAppName: ""
   dbHost: "" 
   dbPort: 27017
   dbUser: ""

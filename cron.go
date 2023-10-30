@@ -13,7 +13,8 @@ import (
 )
 
 func botDemote(slackApi *slack.Client, mongoClient *mongo.Client, ctx context.Context, database string, teleportCtx context.Context, clt *client.Client) error {
-	fmt.Println("{\"level\":\"INFO\",\"source\":\"infologs\",\"msg\":\"Running demotion task based on cron configuration\"}")
+	fmt.Println("{\"time\":\"" + time.Now().Format(time.RFC1123) + "\",\"level\":\"INFO\",\"source\":\"infologs\",\"msg\":\"Running demotion task based on cron configuration\"}")
+
 	operations, err := findOperationByTime(time.Now(), mongoClient, ctx, database, "promoted")
 
 	if err == nil {
@@ -50,7 +51,7 @@ func botDemote(slackApi *slack.Client, mongoClient *mongo.Client, ctx context.Co
 }
 
 func botDemoteAlert(slackApi *slack.Client, mongoClient *mongo.Client, ctx context.Context, database string) error {
-	fmt.Println("{\"level\":\"INFO\",\"source\":\"infologs\",\"msg\":\"Checking operations about to expire\"}")
+	fmt.Println("{\"time\":\"" + time.Now().Format(time.RFC1123) + "\",\"level\":\"INFO\",\"source\":\"infologs\",\"msg\":\"Checking operations about to expire\"}")
 	currentTime := time.Now()
 	operations, err := findOperationByTime(currentTime.Add(time.Minute*5), mongoClient, ctx, database, "promoted")
 	if err == nil {

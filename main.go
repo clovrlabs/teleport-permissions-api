@@ -257,7 +257,7 @@ func main() {
 		validUser := verifyUser(req.User_name, input[0], os.Getenv("ENVKEY"), mongoClient, ctx, database, "init_users")
 
 		if validUser {
-			user, err := clt.GetUser(req.User_name, false)
+			user, err := clt.GetUser(teleportCtx, req.User_name, false)
 			if err != nil {
 				fmt.Println("{\"time\":\"" + time.Now().Format(time.RFC1123) + "\",\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 				return err
@@ -340,7 +340,7 @@ func main() {
 			newGroups := append(baseGroups, additionalGroups[accessLevel])
 
 			user.SetKubeGroups(newGroups)
-			er = clt.UpdateUser(teleportCtx, user)
+			_, er = clt.UpdateUser(teleportCtx, user)
 
 			if er != nil {
 				fmt.Println(er)
@@ -395,14 +395,14 @@ func main() {
 		validUser, err := findUserOperation(req.User_name, mongoClient, ctx, database, "promoted")
 
 		if err == nil {
-			user, err := clt.GetUser(req.User_name, false)
+			user, err := clt.GetUser(teleportCtx, req.User_name, false)
 			if err != nil {
 				fmt.Println("{\"time\":\"" + time.Now().Format(time.RFC1123) + "\",\"level\":\"ERROR\",\"source\":\"infologs\",\"msg\":\"" + err.Error() + "\"}")
 				return err
 			}
 
 			user.SetKubeGroups(validUser.BaseGroups)
-			er := clt.UpdateUser(teleportCtx, user)
+			_, er := clt.UpdateUser(teleportCtx, user)
 			if er != nil {
 				fmt.Println(er)
 				return er

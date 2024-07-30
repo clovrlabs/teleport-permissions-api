@@ -19,14 +19,14 @@ func botDemote(slackApi *slack.Client, mongoClient *mongo.Client, ctx context.Co
 
 	if err == nil {
 		for _, operation := range operations {
-			user, err := clt.GetUser(operation.User, false)
+			user, err := clt.GetUser(teleportCtx, operation.User, false)
 			if err != nil {
 				fmt.Println(err)
 				return err
 			}
 
 			user.SetKubeGroups(operation.BaseGroups)
-			er := clt.UpdateUser(teleportCtx, user)
+			_, er := clt.UpdateUser(teleportCtx, user)
 			if er != nil {
 				fmt.Println(er)
 				return er

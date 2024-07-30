@@ -104,13 +104,13 @@ func deleteUserOperation(username string, client *mongo.Client, ctx context.Cont
 
 }
 
-func findOperationByTime(time time.Time, client *mongo.Client, ctx context.Context, database string, col string) (operations []UserOperation, err error) {
+func findOperationByTime(timeSearch time.Time, client *mongo.Client, ctx context.Context, database string, col string) (operations []UserOperation, err error) {
 	var filter, option interface{}
 	var operation UserOperation
 	var results []bson.D
 
 	//Query to filter by matching field
-	filter = bson.D{{Key: "expirationTime", Value: bson.D{{Key: "$lt", Value: time}}}}
+	filter = bson.D{{Key: "expirationTime", Value: bson.D{{Key: "$lt", Value: timeSearch}}}}
 
 	//Remove id from results
 	option = bson.D{{Key: "_id", Value: 0}}

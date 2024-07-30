@@ -9,7 +9,7 @@ RUN go test -v
 
 RUN CGO_ENABLED=0 go build -o /go/bin/app
 
-FROM public.ecr.aws/gravitational/teleport-distroless:14
+FROM public.ecr.aws/gravitational/teleport-distroless:16
 
 COPY --from=build /go/bin/app /
 

@@ -51,7 +51,7 @@ var (
 func tshLogin(endpoints string, user string, password string, totp_secret string) {
 	timeout := 2 * time.Second
 
-	e, _, err := expect.Spawn(fmt.Sprintf("tsh login --proxy=%s --user=%s", endpoints, user), -1)
+	e, _, err := expect.Spawn(fmt.Sprintf("tsh login --proxy=%s --auth=local --user=%s", endpoints, user), -1)
 	if err != nil {
 		fmt.Println(err)
 	}

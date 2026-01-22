@@ -1,5 +1,7 @@
-# permissions-api
-Permissions Manager API to integrate Slack with Teleport, allowing users to request permissions on a private channel by commands.
+# permissions-api 
+Permissions Manager API to integrate Slack with **Self Hosted Teleport**, allowing users to request permissions on a private channel by commands. Intended to provide a close effect to the Enterprise escalation feature offered by Teleport, but by other path (and less powerful)
+
+**NOTE:** This project is not under active maintenance, but could inspire the community.
 
 ## Available Commands
 The commands should be created in the [Slack Api app](https://api.slack.com/).
@@ -92,4 +94,34 @@ Here you can find an app manifest that defines permissions and commands required
         "token_rotation_enabled": false
     }
 }
+```
+
+## Considerations
+Consider to have the endpoint `/totp/qr/` not public or even not exposed, is not easy but can leak private information.
+
+## License
+This project is licensed under the MIT License - see below for details.
+
+```
+MIT License
+
+Copyright (c) 2026 Clovr Labs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ```

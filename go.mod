@@ -3,7 +3,7 @@ module permissions-manager
 go 1.24.0
 
 require (
-	github.com/gofiber/fiber/v2 v2.52.9
+	github.com/gofiber/fiber/v2 v2.52.12
 	github.com/google/goexpect v0.0.0-20210430020637-ab937bf7fd6f
 	github.com/gravitational/teleport/api v0.0.0-20240730002629-6acad6c98fbb
 	github.com/jasonlvhit/gocron v0.0.1
